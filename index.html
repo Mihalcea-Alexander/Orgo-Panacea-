@@ -1,0 +1,265 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Orgo Panacea Offline</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brandWrap">
+        <div class="brandMark">OP</div>
+        <div>
+          <div class="brandTitle">Orgo Panacea Offline</div>
+          <div class="brandSubtitle">Offline-ready Orgo 2 mechanism, synthesis, and naming practice</div>
+        </div>
+      </div>
+      <div class="topActions">
+        <button id="btnPracticeTab" class="ghostBtn activeTab">Practice</button>
+        <button id="btnDashboardTab" class="ghostBtn">Dashboard</button>
+        <button id="btnRandom" class="actionBtn">Random unsolved</button>
+        <button id="btnSmart" class="actionBtn">Start smart mode</button>
+        <button id="btnNext" class="actionBtn primary">Next</button>
+      </div>
+    </header>
+
+    <div class="quickStats" id="quickStats"></div>
+
+    <div class="shell">
+      <aside class="sidebar">
+        <details class="panel accordion" open>
+          <summary>Filters & queue</summary>
+          <div class="panelBody">
+            <div class="filterGrid">
+              <div class="filterGroup">
+                <div class="filterLabel">Type</div>
+                <label><input type="checkbox" data-filter="kind" value="reaction" checked> Reaction</label>
+                <label><input type="checkbox" data-filter="kind" value="naming" checked> Naming</label>
+              </div>
+              <div class="filterGroup">
+                <div class="filterLabel">Difficulty</div>
+                <label><input type="checkbox" data-filter="difficulty" value="easy" checked> Easy</label>
+                <label><input type="checkbox" data-filter="difficulty" value="medium" checked> Medium</label>
+                <label><input type="checkbox" data-filter="difficulty" value="hard" checked> Hard</label>
+              </div>
+              <div class="filterGroup">
+                <div class="filterLabel">Prompt mode</div>
+                <label><input type="checkbox" data-filter="mode" value="predict-product" checked> Product / direct</label>
+                <label><input type="checkbox" data-filter="mode" value="missing-reagent" checked> Missing reagent</label>
+                <label><input type="checkbox" data-filter="mode" value="missing-start" checked> Missing start</label>
+              </div>
+              <div class="filterGroup">
+                <div class="filterLabel">Length</div>
+                <label><input type="checkbox" data-filter="stepBand" value="single" checked> Single step</label>
+                <label><input type="checkbox" data-filter="stepBand" value="multi" checked> Multi step</label>
+              </div>
+            </div>
+            <div class="toggleRow">
+              <label class="toggle"><input id="filterUnsolvedOnly" type="checkbox" checked> Unsolved only</label>
+              <label class="toggle"><input id="filterStarredOnly" type="checkbox"> Starred only</label>
+            </div>
+            <div class="toggleRow">
+              <label class="toggle"><input id="filterNamingOnlyAfterCore" type="checkbox" checked> Smart mode: naming after core reactions</label>
+            </div>
+            <div id="selectedTopicBadgeRow" class="badgeRow"></div>
+          </div>
+        </details>
+
+        <details class="panel accordion">
+          <summary>Reaction library</summary>
+          <div id="reactionLibrary" class="panelBody libraryBody"></div>
+        </details>
+
+        <details class="panel accordion">
+          <summary>Naming library</summary>
+          <div id="namingLibrary" class="panelBody libraryBody"></div>
+        </details>
+
+        <details class="panel accordion">
+          <summary>Current problem notes</summary>
+          <div class="panelBody">
+            <textarea id="noteBox" class="noteBox" placeholder="Add your own note, trap, mnemonic, or why you missed this one."></textarea>
+            <div class="noteActions">
+              <button id="btnSaveNote" class="ghostBtn">Save note</button>
+              <button id="btnStar" class="ghostBtn">Star</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="panel accordion">
+          <summary>How this build checks answers</summary>
+          <div class="panelBody smallText">
+            Mechanism problems use authored key-move checks, not a universal chemistry inference engine. Product and naming-to-structure answers use graph matching with stereochemistry tags when present. Structure-to-name uses fuzzy grading with tolerance for common acceptable variants and small typos.
+          </div>
+        </details>
+      </aside>
+
+      <main class="main">
+        <section id="practiceView" class="view">
+          <div class="panel overviewPanel">
+            <div class="overviewTop">
+              <div>
+                <div id="problemTitle" class="problemTitle">Loading…</div>
+                <div id="problemMeta" class="problemMeta"></div>
+              </div>
+              <div class="overviewControls">
+                <button id="btnHint" class="ghostBtn">Hint</button>
+                <button id="btnReveal" class="ghostBtn">Reveal</button>
+                <button id="btnFitAll" class="ghostBtn">Fit views</button>
+              </div>
+            </div>
+            <div id="promptText" class="promptText"></div>
+            <div class="overviewGrid">
+              <div class="overviewCard">
+                <div class="overviewLabel">Start</div>
+                <div id="overviewStart" class="structureStrip"></div>
+              </div>
+              <div class="overviewCard">
+                <div class="overviewLabel">Reagents / bank context</div>
+                <div id="overviewReagents" class="reagentStrip"></div>
+              </div>
+              <div class="overviewCard">
+                <div class="overviewLabel">Target / endpoint</div>
+                <div id="overviewTarget" class="structureStrip"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workspace">
+            <div class="panel boardPanel">
+              <div class="panelHeader">
+                <div class="panelHeaderTitle">Mechanism / prompt board</div>
+                <div class="toolbarRow">
+                  <button id="boardZoomIn" class="toolBtn">+</button>
+                  <button id="boardZoomOut" class="toolBtn">−</button>
+                  <button id="boardFit" class="toolBtn">Fit</button>
+                  <button id="boardClearArrows" class="toolBtn">Clear arrows</button>
+                  <button id="boardUndoArrow" class="toolBtn">Undo arrow</button>
+                </div>
+              </div>
+              <div class="svgWrap">
+                <svg id="boardSvg" class="workspaceSvg" viewBox="0 0 900 520" aria-label="Mechanism board"></svg>
+              </div>
+              <div id="boardLegend" class="legend"></div>
+            </div>
+
+            <div class="panel sketchPanel">
+              <div class="panelHeader">
+                <div class="panelHeaderTitle">Sketcher / answer composer</div>
+                <div class="toolbarRow">
+                  <button data-tool="select" class="toolBtn sketchTool activeTool">Select</button>
+                  <button data-tool="single" class="toolBtn sketchTool">Single</button>
+                  <button data-tool="double" class="toolBtn sketchTool">Double</button>
+                  <button data-tool="triple" class="toolBtn sketchTool">Triple</button>
+                  <button data-tool="wedge" class="toolBtn sketchTool">Wedge</button>
+                  <button data-tool="dash" class="toolBtn sketchTool">Dash</button>
+                  <button data-tool="aromatic" class="toolBtn sketchTool">Aromatic</button>
+                  <button data-tool="erase" class="toolBtn sketchTool">Erase</button>
+                  <button data-tool="pan" class="toolBtn sketchTool">Pan</button>
+                </div>
+              </div>
+              <div class="toolbarRow wrapRow sketchSecondaryTools">
+                <button id="btnRingBenzene" class="toolBtn">Benzene</button>
+                <button id="btnRingCyclohex" class="toolBtn">Cyclohexane</button>
+                <button id="btnLabelAtom" class="toolBtn">Edit atom</button>
+                <button id="btnStereoR" class="toolBtn">R</button>
+                <button id="btnStereoS" class="toolBtn">S</button>
+                <button id="btnStereoE" class="toolBtn">E</button>
+                <button id="btnStereoZ" class="toolBtn">Z</button>
+                <button id="sketchZoomIn" class="toolBtn">+</button>
+                <button id="sketchZoomOut" class="toolBtn">−</button>
+                <button id="sketchFit" class="toolBtn">Fit</button>
+                <button id="sketchUndo" class="toolBtn">Undo</button>
+                <button id="sketchRedo" class="toolBtn">Redo</button>
+                <button id="sketchClear" class="toolBtn">Clear</button>
+              </div>
+              <div class="svgWrap">
+                <svg id="sketchSvg" class="workspaceSvg" viewBox="0 0 900 520" aria-label="Structure sketcher"></svg>
+              </div>
+              <div class="smallText">
+                Drag to create bonds with constant lengths and angle snapping. Double-click an atom to type labels like O, O−, OH, NH2, Cl, Br. Use the stereo buttons after selecting an atom or bond when a problem requires R/S or E/Z.
+              </div>
+            </div>
+          </div>
+
+          <div class="panel bankPanel">
+            <div class="bankGrid">
+              <div>
+                <div class="bankTitle">Start choice bank</div>
+                <div id="startChoiceBank" class="choiceBank"></div>
+              </div>
+              <div>
+                <div class="bankTitle">Reagent bank</div>
+                <div id="reagentChoiceBank" class="choiceBank"></div>
+              </div>
+              <div>
+                <div class="bankTitle">Name answer</div>
+                <div id="nameAnswerArea" class="nameAnswerArea">
+                  <input id="nameAnswerInput" class="nameInput" type="text" placeholder="Enter name here" />
+                  <button id="btnCheckName" class="actionBtn">Check name</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel feedbackPanel">
+            <div class="feedbackActions">
+              <button id="btnCheckMechanism" class="actionBtn">Check mechanism</button>
+              <button id="btnCheckSketch" class="actionBtn primary">Check structure / finish step</button>
+              <button id="btnLoadSolutionToSketcher" class="ghostBtn">Load revealed structure to sketcher</button>
+            </div>
+            <div id="statusBox" class="statusBox">Choose or load a problem.</div>
+            <div id="solutionPreview" class="solutionPreview"></div>
+          </div>
+        </section>
+
+        <section id="dashboardView" class="view hidden">
+          <div class="dashboardGrid">
+            <div class="panel">
+              <div class="panelHeader"><div class="panelHeaderTitle">Course progression</div></div>
+              <div id="curriculumRoadmap" class="roadmap"></div>
+            </div>
+            <div class="panel">
+              <div class="panelHeader"><div class="panelHeaderTitle">Summary</div></div>
+              <div id="dashboardSummary" class="summaryCards"></div>
+            </div>
+            <div class="panel wide">
+              <div class="panelHeader"><div class="panelHeaderTitle">Topic competence</div></div>
+              <div id="topicCompetence" class="topicCompetence"></div>
+            </div>
+            <div class="panel wide">
+              <div class="panelHeader"><div class="panelHeaderTitle">Blind spots & coaching cues</div></div>
+              <div id="blindSpotCards" class="blindSpotCards"></div>
+            </div>
+            <div class="panel wide">
+              <div class="panelHeader"><div class="panelHeaderTitle">Recent activity</div></div>
+              <div id="recentActivity" class="recentActivity"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="atomEditor" class="atomEditor hidden">
+    <div class="atomEditorInner">
+      <div class="atomEditorTitle">Edit atom</div>
+      <input id="atomEditorInput" type="text" placeholder="C, O, O-, OH, N, NH2, Cl…" />
+      <div class="toolbarRow">
+        <button id="atomEditorOk" class="actionBtn primary">Apply</button>
+        <button id="atomEditorCancel" class="ghostBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
